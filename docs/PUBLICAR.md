@@ -37,7 +37,7 @@ Empresa y WhatsApp Business.
 2. **Extensiones → Apps Script**.
 3. Borrar lo que hay en `Código.gs`, pegar todo [`integraciones/hoja-de-solicitudes/Codigo.gs`](../integraciones/hoja-de-solicitudes/Codigo.gs) y pulsar **guardar**.
 4. Arriba, elegir la función **`prepararHojas`** → **Ejecutar**. Google pide permisos: **Revisar permisos → la cuenta → Configuración avanzada → Ir a «…» (no seguro) → Permitir** (sale porque el script es propio, es normal).
-5. Volver a la hoja y recargar: aparecen el menú **Web** y las pestañas *Resumen, Solicitudes y Mensajes*.
+5. Volver a la hoja y recargar: aparecen el menú **Web** y las pestañas *Resumen, Solicitudes, Mensajes y Revisiones*.
 6. **Implementar → Nueva implementación → ⚙ → Aplicación web**. Descripción «Web», **Ejecutar como: Yo**, **Quién tiene acceso: Cualquier usuario** → **Implementar** → copiar la **URL** (termina en `/exec`) = `HOJA_WEBHOOK_URL`.
 7. En la hoja: **Web → Ver la clave secreta (para Vercel)** → copiarla = `HOJA_WEBHOOK_SECRETO`.
 8. **Web → Enviar un correo de prueba**: debe llegar al Gmail (mirar spam la primera vez y marcar «No es spam»).
@@ -65,9 +65,29 @@ Empresa y WhatsApp Business.
    | `NEXT_PUBLIC_SITE_URL` | `https://<dominio>` (el definitivo, p. ej. `https://umotion.es`) |
    | `HOJA_WEBHOOK_URL` | la URL `/exec` del paso 2.6 |
    | `HOJA_WEBHOOK_SECRETO` | la clave del paso 2.7 |
+   | `PAGESPEED_API_KEY` | la clave del paso 4 bis (velocidad de la revisión web gratis) |
 
 5. **Deploy**. En 2–3 minutos está en `https://web-umotion-xxxx.vercel.app`.
 6. Pestaña **Analytics → Enable** (visitas sin cookies).
+
+## 4 bis. Clave gratuita de Google para la revisión web (10 min)
+
+La página **Revisión web gratis** (`/revision-web`) mide la velocidad en móvil con Google PageSpeed Insights. Es gratis
+(hasta 25.000 revisiones al día), pero sin clave propia Google suele rechazar las peticiones.
+
+1. Con la cuenta de Umotion, en **console.cloud.google.com** → crear un proyecto «Web Umotion» (no pide tarjeta).
+2. **APIs y servicios → Biblioteca** → buscar **PageSpeed Insights API** → **Habilitar**.
+3. **APIs y servicios → Credenciales → Crear credenciales → Clave de API** → copiarla.
+4. En la clave: **Restricciones de API → PageSpeed Insights API** → guardar.
+5. Vercel → Environment Variables → `PAGESPEED_API_KEY` = la clave → **Redeploy**.
+
+Sin la clave la revisión funciona igual, pero sin el dato de velocidad.
+
+### Si la hoja ya estaba instalada antes de la revisión web
+
+1. Apps Script de la hoja → borrar `Código.gs` → pegar el `Codigo.gs` nuevo → guardar.
+2. Ejecutar **`prepararHojas`** otra vez (no borra datos: crea la pestaña *Revisiones* y añade sus cifras al *Resumen*).
+3. **Implementar → Gestionar implementaciones → ✏ → Versión: Nueva versión → Implementar**. La URL `/exec` no cambia.
 
 ## 5. Probarlo todo (15 min)
 
@@ -77,7 +97,11 @@ Desde el móvil, en la dirección de prueba:
    - [ ] Llega el correo «Nuevo diagnóstico D-…» al Gmail de Umotion.
    - [ ] Aparece la fila en *Solicitudes* con estado **Nueva** (en azul claro).
 2. **Contacto** → mensaje de prueba: llega el correo y aparece en *Mensajes*.
-3. Borrar las filas de prueba.
+3. **Revisión web gratis** → una web real (p. ej. la de un conocido) → en menos de un minuto sale la nota y los fallos. Comprobar:
+   - [ ] Llega el correo «Revisión web R-… · nota X/10» con todo lo detectado; al responder, le escribes a la persona.
+   - [ ] Aparece la fila en *Revisiones* con estado **Nueva** y si aceptó o no las comunicaciones comerciales.
+   - [ ] Sale «Velocidad en móvil (Google): X/100» (si sale «No medida», revisar `PAGESPEED_API_KEY`).
+4. Borrar las filas de prueba.
 
 ## 6. Dominio (30 min + espera)
 

@@ -18,6 +18,8 @@ export type Evento =
   | "click_email"
   | "contacto_enviado"
   | "contacto_error"
+  | "revision_enviada"
+  | "revision_error"
   | "cta_click";
 
 type DataLayer = Array<Record<string, unknown>>;
@@ -34,6 +36,7 @@ const CONVERSIONES: Partial<Record<Evento, string>> = {
   click_llamar: "Clic en llamar",
   click_email: "Clic en email",
   contacto_enviado: "Mensaje de contacto enviado",
+  revision_enviada: "Revisión web gratis pedida",
 };
 
 /** Solo datos agregados y planos: origen del clic, tipo de negocio y número de tareas marcadas. Nunca nombres ni textos. */

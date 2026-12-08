@@ -6,6 +6,10 @@ El panel de control comercial de Umotion, sin servidores ni cuotas: una hoja de 
   Columna *Estado* (Nueva → Contactado → Diagnóstico agendado → Diagnóstico hecho → Propuesta enviada → Cliente / Descartada),
   *Próximo paso* (fecha de seguimiento) y *Notas*.
 - **Mensajes**: el formulario de contacto.
+- **Revisiones**: cada revisión web gratis pedida en `/revision-web` (número `R-…`), con la web, el email, la nota que vio la
+  persona, los fallos principales y **qué consentimientos dio** (texto exacto y versión). *Estado*: Nueva → Contactado →
+  Auditoría completa lanzada → Propuesta enviada → Cliente / Descartada. Solo se le pueden enviar ofertas a quien tenga
+  «Sí» en *Consentimiento comercial*; al resto, solo sobre su revisión.
 - **Resumen**: solicitudes de 7 y 30 días, nuevas sin contactar, diagnósticos agendados, propuestas, clientes, seguimientos
   vencidos, mensajes sin atender, solicitudes por tipo de negocio y lista de seguimientos pendientes.
 - Avisos por correo desde el Gmail de Umotion para cada solicitud y cada mensaje.
@@ -22,7 +26,8 @@ La persona pulsa «Enviar por WhatsApp» en /diagnostico
                 └─ correo «Nuevo diagnóstico D-…» al Gmail de Umotion
 ```
 
-El formulario de contacto sigue el mismo camino (`/api/contacto` → hoja *Mensajes* + correo). Si la hoja falla o no está
+El formulario de contacto sigue el mismo camino (`/api/contacto` → hoja *Mensajes* + correo), y la revisión web gratis también
+(`/api/revision` → revisión automática sin IA → hoja *Revisiones* + correo con la nota y todo lo detectado). Si la hoja falla o no está
 conectada, la solicitud por WhatsApp funciona igual.
 
 ## Instalación

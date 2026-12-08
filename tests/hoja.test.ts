@@ -210,6 +210,28 @@ describe("hoja de solicitudes (Apps Script)", () => {
     assert.equal(hoja("Mensajes").valor(2, 2), "Ana");
     assert.equal(correos[0]!.replyTo, "ana@ejemplo.es");
   });
+
+  it("anota las revisiones web con sus consentimientos, avisa con la nota y no duplica reintentos", () => {
+    const datos = {
+      numero: "R-261208-4F7K", nombre: "Ana", negocio: "Peluquería Ana", url: "https://peluqueria-ana.es/", email: "ana@ejemplo.es", telefono: "",
+      objetivo: "Que me pidan cita", nota: 4, resumen: "Hay problemas importantes.", principales: "1. El teléfono no se puede pulsar",
+      detalle: "H01 [alta] El teléfono no se puede pulsar — 976 000 000", consentimientoRevision: "Sí · Quiero recibir…", consentimientoComercial: "No",
+      versionConsentimiento: "rw-2026-12-08",
+    };
+    assert.deepEqual(post({ secreto: propiedades.get("SECRETO"), tipo: "revision", datos }), { ok: true });
+    post({ secreto: propiedades.get("SECRETO"), tipo: "revision", datos });
+    const h = hoja("Revisiones");
+    assert.equal(h.getLastRow(), 2);
+    assert.equal(h.valor(2, 2), "R-261208-4F7K");
+    assert.equal(h.valor(2, 9), 4);
+    assert.equal(h.valor(2, 12), "No");
+    assert.equal(h.valor(2, 14), "Nueva");
+    assert.equal(correos.length, 1);
+    assert.equal(correos[0]!.replyTo, "ana@ejemplo.es");
+    assert.match(correos[0]!.subject!, /R-261208-4F7K .* nota 4\/10/);
+    assert.match(correos[0]!.htmlBody!, /No las ha aceptado/);
+    assert.throws(() => post({ secreto: propiedades.get("SECRETO"), tipo: "revision", datos: { ...datos, numero: "D-261208-4F7K" } }));
+  });
 });
 
 describe("POST /api/diagnostico", () => {

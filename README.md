@@ -48,6 +48,8 @@ Sin variables de entorno la web funciona completa (las solicitudes van por Whats
 | Pasos del método y principios | `src/data/metodo.ts` |
 | Preguntas frecuentes | `src/data/faq.ts` |
 | Opciones del formulario de diagnóstico y mensaje de WhatsApp | `src/lib/diagnostico.ts` |
+| Revisión web gratis: textos de consentimiento, precio de la auditoría completa | `src/lib/revisionWeb.ts` |
+| Reglas de la revisión automática (copia del motor de auditorías, no editar aquí) | `src/lib/revision/` |
 | Hoja de solicitudes y avisos (script de Google) | `integraciones/hoja-de-solicitudes/Codigo.gs` |
 | Ilustraciones y logotipo | `scripts/imagenes/` → `src/assets/` + `src/lib/fotos.ts` + `src/data/creditos.ts` |
 | Colores, tipografía, botones | `src/app/globals.css` |
@@ -59,7 +61,7 @@ Todo lo que se muestra sale de esos datos: cambiar el horario en `negocio.ts` ac
 
 ```
 src/
-  app/            Páginas + api/diagnostico + api/contacto + sitemap, robots, iconos, OG
+  app/            Páginas + api/diagnostico + api/contacto + api/revision + sitemap, robots, iconos, OG
   components/
     portada/      Portada v2 (Heroe + PanelActividad, Configurador, Pasos, Oferta, Cercania)
     diagnostico/  Formulario de solicitud del diagnóstico

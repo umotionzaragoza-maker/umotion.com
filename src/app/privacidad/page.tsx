@@ -6,7 +6,7 @@ import { metadatos } from "@/lib/seo";
 
 export const metadata: Metadata = metadatos({
   titulo: "Política de privacidad",
-  descripcion: "Cómo trata Umotion los datos personales de quienes solicitan un diagnóstico gratuito o escriben desde su web.",
+  descripcion: "Cómo trata Umotion los datos de quienes piden un diagnóstico o una revisión web gratuita o escriben desde su web.",
   ruta: "/privacidad",
   indexar: false,
 });
@@ -26,6 +26,15 @@ export default function Privacidad() {
         tipo, tareas que marcas, detalle, preferencia de lugar y momento y, si lo indicas, tu teléfono) en nuestro registro de
         solicitudes para atenderla y hacer su seguimiento, y se abre WhatsApp con la solicitud escrita: eres tú quien decide
         enviarla. A partir de ese momento el mensaje se rige también por las condiciones de WhatsApp.
+      </p>
+      <p>
+        <strong>Revisión web gratuita.</strong> Si pides la revisión gratuita de tu web, recibimos tu nombre, el nombre de tu negocio,
+        la dirección de tu web, tu email, tu teléfono si lo indicas y lo que quieres conseguir. Revisamos automáticamente la página de
+        inicio de esa web (sin usar inteligencia artificial), te mostramos el resultado y lo anotamos con tu solicitud en nuestro
+        registro de revisiones para enviártelo y comentarlo contigo. Para medir la velocidad enviamos a Google PageSpeed Insights solo
+        la dirección de la web, no tus datos personales. Si además marcas la casilla de comunicaciones comerciales, podremos enviarte
+        por email o teléfono novedades y ofertas de nuestros servicios; es opcional y puedes darte de baja cuando quieras escribiendo a{" "}
+        <Correo /> o respondiendo a cualquiera de esos mensajes.
       </p>
       <p>
         <strong>Formulario de contacto.</strong> Si nos escribes, recibimos tu nombre, email o teléfono, el motivo y el mensaje. Los
@@ -59,6 +68,16 @@ export default function Privacidad() {
             <td>Hasta 12 meses desde el último contacto si no llegamos a trabajar juntos</td>
           </tr>
           <tr>
+            <td>Revisión web gratuita</td>
+            <td>Tu consentimiento al pedirla (art. 6.1.a RGPD)</td>
+            <td>Hasta 12 meses desde el último contacto si no llegamos a trabajar juntos</td>
+          </tr>
+          <tr>
+            <td>Comunicaciones comerciales, si las aceptas</td>
+            <td>Tu consentimiento expreso (art. 6.1.a RGPD y art. 21 de la Ley 34/2002, LSSI), que puedes retirar en cualquier momento</td>
+            <td>Hasta que te des de baja</td>
+          </tr>
+          <tr>
             <td>Formulario de contacto</td>
             <td>Tu consentimiento al enviarlo (art. 6.1.a RGPD)</td>
             <td>Hasta 12 meses desde el último contacto</td>
@@ -89,7 +108,10 @@ export default function Privacidad() {
       </p>
       <ul>
         <li>Vercel Inc. (alojamiento de la web y medición de visitas sin cookies).</li>
-        <li>Google (hoja de solicitudes y mensajes, correo de avisos y, si lo aceptas, Google Analytics).</li>
+        <li>
+          Google (hoja de solicitudes y mensajes, correo de avisos, medición de velocidad de la revisión web con PageSpeed Insights y, si
+          lo aceptas, Google Analytics).
+        </li>
         <li>WhatsApp (Meta), solo cuando tú decides enviarnos el mensaje desde tu móvil.</li>
       </ul>
       <p>
@@ -99,8 +121,8 @@ export default function Privacidad() {
 
       <h2>Tus derechos</h2>
       <p>
-        Puedes ejercer los derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a{" "}
-        <Correo />. También puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).
+        Puedes ejercer los derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad, y retirar en cualquier
+        momento el consentimiento que nos hayas dado (sin que afecte a lo hecho antes), escribiendo a <Correo />. También puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).
       </p>
     </PaginaLegal>
   );
