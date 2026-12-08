@@ -2,8 +2,8 @@
  * Hoja de solicitudes de la web · Google Apps Script (se pega en Extensiones → Apps Script de la hoja).
  *
  * Qué hace:
- *  - Recibe cada solicitud de diagnóstico y cada mensaje de contacto de la web (doPost) y los anota en
- *    «Solicitudes» y «Mensajes».
+ *  - Recibe cada solicitud de diagnóstico, cada mensaje de contacto y cada revisión web gratuita de la web (doPost)
+ *    y los anota en «Solicitudes», «Mensajes» y «Revisiones».
  *  - Avisa por correo desde la propia cuenta de Gmail del negocio.
  *  - «Solicitudes» funciona como un pequeño CRM: cada solicitud tiene un estado (Nueva → Contactado →
  *    Diagnóstico agendado → Diagnóstico hecho → Propuesta enviada → Cliente / Descartada) y una fecha de seguimiento.
@@ -15,17 +15,25 @@
 
 var NEGOCIO = 'Umotion';
 
-var HOJA = { solicitudes: 'Solicitudes', mensajes: 'Mensajes', resumen: 'Resumen' };
+var HOJA = { solicitudes: 'Solicitudes', mensajes: 'Mensajes', revisiones: 'Revisiones', resumen: 'Resumen' };
 
 var CABECERAS = {
   Solicitudes: ['Fecha', 'Nº solicitud', 'Nombre', 'Negocio', 'Tipo de negocio', 'Tareas', 'Detalle', 'Dónde', 'Cuándo', 'Teléfono', 'Estado', 'Próximo paso', 'Notas'],
   Mensajes: ['Fecha', 'Nombre', 'Email', 'Teléfono', 'Motivo', 'Mensaje', 'Atendido'],
+  Revisiones: [
+    'Fecha', 'Nº revisión', 'Nombre', 'Negocio', 'Web', 'Email', 'Teléfono', 'Qué quiere conseguir', 'Nota', 'Principales fallos',
+    'Consentimiento revisión', 'Consentimiento comercial', 'Versión textos', 'Estado', 'Próximo paso', 'Notas',
+  ],
 };
 
 // Columnas de «Solicitudes» (1 = A).
 var S = { fecha: 1, numero: 2, nombre: 3, negocio: 4, sector: 5, tareas: 6, detalle: 7, modalidad: 8, franja: 9, telefono: 10, estado: 11, proximo: 12, notas: 13 };
 
 var ESTADOS = ['Nueva', 'Contactado', 'Diagnóstico agendado', 'Diagnóstico hecho', 'Propuesta enviada', 'Cliente', 'Descartada'];
+
+// Columnas de «Revisiones» (1 = A) y su embudo: revisión gratis → auditoría completa de pago → arreglos.
+var R = { fecha: 1, numero: 2, nombre: 3, negocio: 4, web: 5, email: 6, telefono: 7, objetivo: 8, nota: 9, principales: 10, consRevision: 11, consComercial: 12, version: 13, estado: 14, proximo: 15, notas: 16 };
+var ESTADOS_REVISION = ['Nueva', 'Contactado', 'Auditoría completa lanzada', 'Propuesta enviada', 'Cliente', 'Descartada'];
 
 // ───────────────────────────── menú
 
@@ -71,6 +79,19 @@ function prepararHojas() {
   sol.setColumnWidth(S.detalle, 360);
   sol.setColumnWidth(S.notas, 280);
 
+  var rev = hoja_(HOJA.revisiones);
+  rev.getRange('A2:A').setNumberFormat('dd/MM/yyyy HH:mm');
+  rev.getRange('O2:O').setNumberFormat('dd/MM/yyyy');
+  rev.getRange('N2:N').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(ESTADOS_REVISION, true).build());
+  rev.setColumnWidth(R.objetivo, 280);
+  rev.setColumnWidth(R.principales, 360);
+  rev.setColumnWidth(R.notas, 280);
+  rev.setConditionalFormatRules([
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Nueva').setBackground('#d6f3ff').setRanges([rev.getRange('N2:N')]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Cliente').setBackground('#cdeedd').setRanges([rev.getRange('N2:N')]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Descartada').setFontColor('#9a9a9a').setRanges([rev.getRange('N2:N')]).build(),
+  ]);
+
   hoja_(HOJA.mensajes).getRange('A2:A').setNumberFormat('dd/MM/yyyy HH:mm');
   hoja_(HOJA.mensajes).setColumnWidth(6, 420);
 
@@ -101,6 +122,9 @@ function prepararResumen_() {
     ['Clientes', '=COUNTIF(Solicitudes!K2:K,"Cliente")'],
     ['Seguimientos vencidos', '=COUNTIFS(Solicitudes!L2:L,"<"&TODAY(),Solicitudes!K2:K,"<>Cliente",Solicitudes!K2:K,"<>Descartada")'],
     ['Mensajes sin atender', '=COUNTIFS(Mensajes!B2:B,"<>",Mensajes!G2:G,"")'],
+    ['Revisiones web últimos 30 días', '=COUNTIFS(Revisiones!A2:A,">="&(TODAY()-30))'],
+    ['Revisiones nuevas sin contactar', '=COUNTIF(Revisiones!N2:N,"Nueva")'],
+    ['Revisiones que pasan a auditoría completa', '=COUNTIF(Revisiones!N2:N,"Auditoría completa lanzada")+COUNTIF(Revisiones!N2:N,"Propuesta enviada")+COUNTIF(Revisiones!N2:N,"Cliente")'],
   ];
   r.getRange(1, 1, cifras.length, 1).setValues(cifras.map(function (f) { return [f[0]]; }));
   r.getRange(2, 2, cifras.length - 1, 1).setFormulas(cifras.slice(1).map(function (f) { return [f[1]]; }));
@@ -147,6 +171,7 @@ function doPost(e) {
   try {
     if (cuerpo.tipo === 'diagnostico') aviso = registrarSolicitud_(cuerpo.datos);
     else if (cuerpo.tipo === 'contacto') aviso = registrarMensaje_(cuerpo.datos);
+    else if (cuerpo.tipo === 'revision') aviso = registrarRevision_(cuerpo.datos);
     else return respuesta_({ ok: false, error: 'tipo' });
   } finally {
     cerrojo.releaseLock();
@@ -201,6 +226,47 @@ function registrarMensaje_(d) {
       '<p><strong>Email:</strong> ' + esc_(d.email || '—') + '</p>' +
       '<p><strong>Teléfono:</strong> ' + esc_(d.telefono || '—') + '</p>' +
       '<p><strong>Mensaje:</strong><br>' + esc_(d.mensaje).replace(/\n/g, '<br>') + '</p>',
+  };
+}
+
+function registrarRevision_(d) {
+  var rev = hoja_(HOJA.revisiones);
+  var numero = String(d.numero || '');
+  if (!/^R-\d{6}-[2-9A-HJ-NP-Z]{4}$/.test(numero)) throw new Error('Número de revisión no válido');
+
+  var ul = rev.getLastRow();
+  if (ul > 1) {
+    var ya = rev.getRange(2, R.numero, ul - 1, 1).getValues().some(function (f) { return f[0] === numero; });
+    if (ya) return null;
+  }
+
+  rev.appendRow([
+    new Date(), numero, seguro_(d.nombre), seguro_(d.negocio), seguro_(d.url), seguro_(d.email), seguro_(d.telefono), seguro_(d.objetivo),
+    d.nota === '' || d.nota === null || d.nota === undefined ? '' : Number(d.nota), seguro_(d.principales),
+    seguro_(d.consentimientoRevision), seguro_(d.consentimientoComercial), seguro_(d.versionConsentimiento), 'Nueva', '', '',
+  ]);
+
+  var fila = function (etiqueta, valor) {
+    return valor !== '' && valor !== null && valor !== undefined
+      ? '<tr><td style="padding:4px 16px 4px 0;color:#535d78;vertical-align:top">' + etiqueta + '</td><td style="padding:4px 0">' + esc_(valor).replace(/\n/g, '<br>') + '</td></tr>'
+      : '';
+  };
+  var comercial = String(d.consentimientoComercial || '').indexOf('Sí') === 0;
+  return {
+    asunto: 'Revisión web ' + numero + ' · ' + (d.negocio || d.nombre) + (d.nota !== '' && d.nota !== undefined ? ' · nota ' + d.nota + '/10' : ' · sin revisión automática'),
+    responderA: d.email || '',
+    html:
+      '<h2 style="margin:0 0 8px">Nueva revisión web gratuita</h2>' +
+      '<p><strong>' + esc_(numero) + '</strong></p>' +
+      '<table style="border-collapse:collapse">' +
+      fila('Nombre', d.nombre) + fila('Negocio', d.negocio) + fila('Web', d.url) + fila('Email', d.email) + fila('Teléfono', d.telefono) +
+      fila('Quiere conseguir', d.objetivo) + fila('Nota', d.nota === '' ? '' : d.nota + '/10') + fila('Resumen', d.resumen) +
+      fila('Todo lo detectado', d.detalle) +
+      fila('Comunicaciones comerciales', comercial ? 'Sí, las ha aceptado' : 'No las ha aceptado: solo se le puede escribir sobre esta revisión') +
+      '</table>' +
+      '<p>La persona ya ha visto su nota y los fallos principales en la web. Si interesa, lanza la auditoría completa desde el panel ' +
+      'de auditorías y ofrécele la auditoría de pago. Al responder a este correo le escribes a ella. Cambia su estado en la hoja:<br>' +
+      '<a href="' + libro_().getUrl() + '">Abrir la hoja de solicitudes</a></p>',
   };
 }
 

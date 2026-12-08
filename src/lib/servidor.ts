@@ -58,7 +58,7 @@ export const hojaConfigurada = () => !!process.env.HOJA_WEBHOOK_URL && !!process
  * el aviso por correo desde la propia cuenta de Gmail del negocio.
  * Google responde con una redirección a la respuesta del script: se sigue y se lee su JSON.
  */
-export async function enviarAHoja(tipo: "diagnostico" | "contacto", datos: object): Promise<boolean> {
+export async function enviarAHoja(tipo: "diagnostico" | "contacto" | "revision", datos: object): Promise<boolean> {
   const url = process.env.HOJA_WEBHOOK_URL;
   const secreto = process.env.HOJA_WEBHOOK_SECRETO;
   if (!url || !secreto) return false;
